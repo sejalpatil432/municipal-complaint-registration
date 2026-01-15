@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Municipal Complaint Registration</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body {font-family: Arial, sans-serif; background: #f4f6f9; margin: 0;}
+    header {background: #007bff; color: #fff; padding: 1rem; text-align: center;}
+    nav {background: #343a40; display: flex; justify-content: center; gap: 0.5rem; padding: 0.5rem; flex-wrap: wrap;}
+    nav button {background: #6c757d; border: none; padding: 0.5rem 1rem; color: #fff; border-radius: 4px; cursor: pointer;}
+    nav button:hover {background: #5a6268;}
+    main {padding: 1rem;}
+    section {display: none;}
+    section.active {display: block; background: #fff; padding: 1rem; border-radius: 6px; box-shadow: 0 0 6px rgba(0,0,0,0.1);}
+    form input, form textarea, form select, form button {display: block; width: 100%; margin: 0.5rem 0; padding: 0.5rem; border: 1px solid #ccc; border-radius: 4px;}
+    form button {background: #007bff; color: #fff; cursor: pointer;}
+    form button:hover {background: #0069d9;}
+    table {width: 100%; border-collapse: collapse; margin-top: 1rem;}
+    table, th, td {border: 1px solid #ddd;}
+    th, td {padding: 0.75rem; text-align: left; vertical-align: top;}
+    .hidden {display: none !important;}
+    #image-preview img {max-width: 100px; margin-top: 0.5rem;}
+    #map {width: 100%; height: 300px; border: 1px solid #ccc; border-radius: 6px; margin-top: 0.5rem;}
+    .link {color: #007bff; cursor: pointer; text-decoration: underline; font-size: 0.9rem;}
+    .delete-btn {background: red; color: #fff; border: none; padding: 4px 8px; cursor: pointer; border-radius: 4px;}
+    .status-select {padding: 4px; border-radius: 4px;}
+    .filters {margin: 1rem 0; display: flex; gap: 0.5rem; flex-wrap: wrap;}
+    .filters input, .filters select {flex: 1 1 200px;}
+    canvas {max-width: 100%; margin: 1rem 0;}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Municipal Complaint Registration</h1>
+  </header>
+
+  <!-- Login Section -->
+  <section id="section-login" class="active">
+    <h2>Login</h2>
+    <form id="login-form">
+      <input type="text" id="login-username" placeholder="Username" required />
+      <input type="password" id="login-password" placeholder="Password" required />
+      <button type="submit">Login</button>
+    </form>
+    <p id="login-message" style="color:red;"></p>
+    <p>New user? <span id="go-register" class="link">Register here</span></p>
+  </section>
+
+  <!-- Registration Section -->
+  <section id="section-register-user">
+    <h2>User Registration</h2>
+    <form id="register-form">
+      <input type="text" id="reg-username" placeholder="Choose Username" required />
+      <input type="password" id="reg-password" placeholder="Choose Password" required />
+      <input type="password" id="reg-confirm" placeholder="Confirm Password" required />
+      <button type="submit">Register</button>
+    </form>
+    <p id="register-message"></p>
+    <p>Already have an account? <span id="go-login" class="link">Login here</span></p>
+  </section>
+
+  <!-- App Wrapper -->
+  <div id="app-wrapper" class="hidden">
+    <nav>
+      <button id="btn-register">Register Complaint</button>
+      <button id="btn-my-complaints" class="hidden">My Complaints</button>
+      <button id="btn-admin" class="hidden">Admin Dashboard</button>
+      <button id="btn-analytics" class="hidden">Analytics</button>
+      <button id="btn-feedback">Feedback</button>
+      <button id="btn-logout">Logout</button>
+    </nav>
+
+    <main>
+      <!-- Complaint Registration -->
+      <section id="section-register">
+        <h2>Register Complaint</h2>
+        <form id="complaint-form">
+          <input type="text" id="name" placeholder="Your Name" required />
+          <input type="text" id="contact" placeholder="Contact Number" required />
+          <select id="category" required>
+            <option value="">Select Category</option>
+            <option>Road & Transportation</option>
+            <option>Water Supply & Sanitation</option>
+            <option>Waste Management</option>
+            <option>Electricity & Power</option>
+            <option>Public Safety & Security</option>
+            <option>Healthcare & Hygiene</option>
+            <option>Environment & Pollution</option>
+            <option>Government Services</option>
+            <option>Education & Public Institutions</option>
+            <option>Other</option>
+          </select>
+          <textarea id="description" placeholder="Complaint Description" required></textarea>
+          <input type="file" id="image" accept="image/*" />
+          <div id="image-preview"></div>
+          <button type="button" id="btn-get-location">Get Live Location</button>
+          <p id="location-status"></p>
+          <input type="hidden" id="latitude" />
+          <input type="hidden" id="longitude" />
+          <div id="map" class="hidden"></div>
+          <button type="submit">Submit Complaint</button>
+        </form>
+        <p id="form-message"></p>
+      </section>
+
+      <!-- Admin Dashboard -->
+      <section id="section-admin">
+        <h2>Admin Dashboard</h2>
+
+        <h3>Complaints</h3>
+        <div class="filters">
+          <input type="text" id="admin-search" placeholder="Search description..."/>
+          <select id="admin-filter-category"><option value="">All Categories</option></select>
+          <select id="admin-filter-status">
+            <option value="">All Status</option>
+            <option>Pending</option>
+            <option>In Progress</option>
+            <option>Resolved</option>
+          </select>
+        </div>
+        <p id="no-complaints">No complaints available.</p>
+        <table id="complaints-table" class="hidden">
+          <thead>
+            <tr>
+              <th>Name</th><th>Contact</th><th>Category</th><th>Description</th><th>Image</th><th>Location</th><th>Date</th><th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="complaints-table-body"></tbody>
+        </table>
+
+        <h3>Registered Users</h3>
+        <p id="no-users">No users found.</p>
+        <table id="users-table" class="hidden">
+          <thead>
+            <tr><th>Username</th><th>Role</th><th>Action</th></tr>
+          </thead>
+          <tbody id="users-table-body"></tbody>
+        </table>
+      </section>
+
+      <!-- User's Complaints -->
+      <section id="section-my-complaints">
+        <h2>My Complaints</h2>
+        <div class="filters">
+          <input type="text" id="user-search" placeholder="Search description..."/>
+          <select id="user-filter-category"><option value="">All Categories</option></select>
+          <select id="user-filter-status">
+            <option value="">All Status</option>
+            <option>Pending</option>
+            <option>In Progress</option>
+            <option>Resolved</option>
+          </select>
+        </div>
+        <p id="no-my-complaints">You have not submitted any complaints yet.</p>
+        <table id="my-complaints-table" class="hidden">
+          <thead>
+            <tr><th>Category</th><th>Description</th><th>Date</th><th>Status</th></tr>
+          </thead>
+          <tbody id="my-complaints-table-body"></tbody>
+        </table>
+      </section>
+
+      <!-- Analytics Dashboard -->
+      <section id="section-analytics">
+        <h2>Analytics Dashboard</h2>
+        <canvas id="categoryChart" height="140"></canvas>
+        <canvas id="statusChart" height="140"></canvas>
+      </section>
+
+      <!-- Feedback -->
+      <section id="section-feedback">
+        <h2>Submit Feedback</h2>
+        <form id="feedback-form">
+          <textarea id="feedback-text" placeholder="Your Feedback" required></textarea>
+          <button type="submit">Submit Feedback</button>
+        </form>
+        <p id="feedback-message"></p>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'municipal_complaints';
+    const STORAGE_USERS_KEY = 'municipal_users';
+    const STORAGE_SESSION_KEY = 'municipal_session';
+    const STORAGE_FEEDBACK_KEY = 'municipal_feedbacks';
+
+    // DOM hooks
+    const sectionLogin = document.getElementById('section-login');
+    const loginForm = document.getElementById('login-form');
+    const loginMessage = document.getElementById('login-message');
+    const sectionRegisterUser = document.getElementById('section-register-user');
+    const registerForm = document.getElementById('register-form');
+    const registerMessage = document.getElementById('register-message');
+    const goRegister = document.getElementById('go-register');
+    const goLogin = document.getElementById('go-login');
+
+    const appWrapper = document.getElementById('app-wrapper');
+    const btnRegister = document.getElementById('btn-register');
+    const btnMyComplaints = document.getElementById('btn-my-complaints');
+    const btnAdmin = document.getElementById('btn-admin');
+    const btnAnalytics = document.getElementById('btn-analytics');
+    const btnFeedback = document.getElementById('btn-feedback');
+    const btnLogout = document.getElementById('btn-logout');
+
+    const sectionRegister = document.getElementById('section-register');
+    const sectionAdmin = document.getElementById('section-admin');
+    const sectionMyComplaints = document.getElementById('section-my-complaints');
+    const sectionAnalytics = document.getElementById('section-analytics');
+    const sectionFeedback = document.getElementById('section-feedback');
+
+    const complaintForm = document.getElementById('complaint-form');
+    const imageInput = document.getElementById('image');
+    const imagePreview = document.getElementById('image-preview');
+    const btnGetLocation = document.getElementById('btn-get-location');
+    const locationStatus = document.getElementById('location-status');
+    const latitudeInput = document.getElementById('latitude');
+    const longitudeInput = document.getElementById('longitude');
+    const mapDiv = document.getElementById('map');
+    const formMessage = document.getElementById('form-message');
+
+    const complaintsTableBody = document.getElementById('complaints-table-body');
+    const noComplaintsMsg = document.getElementById('no-complaints');
+
+    const usersTableBody = document.getElementById('users-table-body');
+    const usersTable = document.getElementById('users-table');
+    const noUsersMsg = document.getElementById('no-users');
+
+    const myComplaintsTableBody = document.getElementById('my-complaints-table-body');
+    const myComplaintsTable = document.getElementById('my-complaints-table');
+    const noMyComplaintsMsg = document.getElementById('no-my-complaints');
+
+    // Filters
+    const adminSearch = document.getElementById('admin-search');
+    const adminFilterCategory = document.getElementById('admin-filter-category');
+    const adminFilterStatus = document.getElementById('admin-filter-status');
+
+    const userSearch = document.getElementById('user-search');
+    const userFilterCategory = document.getElementById('user-filter-category');
+    const userFilterStatus = document.getElementById('user-filter-status');
+
+    // Data
+    let complaints = [];
+    let feedbacks = [];
+    let currentImageDataUrl = null;
+    let currentUser = null;
+    let users = [];
+
+    // Charts refs
+    let categoryChartRef = null;
+    let statusChartRef = null;
+
+   // ---------- Users ----------
+    function initUsers() {
+      const usersData = localStorage.getItem(STORAGE_USERS_KEY);
+      if (!usersData) {
+        users = [
+          { username: 'admin', password: 'admin123', role: 'admin' },
+          { username: 'user', password: 'user123', role: 'user' },
+        ];
+        localStorage.setItem(STORAGE_USERS_KEY, JSON.stringify(users));
+      } else {
+        users = JSON.parse(usersData);
+      }
+    }
+    function saveUsers() {
+      localStorage.setItem(STORAGE_USERS_KEY, JSON.stringify(users));
+    }
+    function renderUsersTable() {
+      usersTableBody.innerHTML = '';
+      if (users.length === 0) {
+        noUsersMsg.classList.remove('hidden');
+        usersTable.classList.add('hidden');
+      } else {
+        noUsersMsg.classList.add('hidden');
+        usersTable.classList.remove('hidden');
+        users.forEach((u, i) => {
+          const tr = document.createElement('tr');
+          const delBtn = (u.username !== 'admin')
+            ? `<button class="delete-btn" onclick="deleteUser(${i})">Delete</button>`
+            : '';
+          tr.innerHTML = `<td>${u.username}</td><td>${u.role}</td><td>${delBtn}</td>`;
+          usersTableBody.appendChild(tr);
+        });
+      }
+    }
+    window.deleteUser = function(index) {
+      if (users[index].username === 'admin') return;
+      users.splice(index, 1);
+      saveUsers();
+      renderUsersTable();
+    };
+
+    // ---------- Complaints rendering ----------
+    function populateCategoryFilters() {
+      const categories = [...new Set(complaints.map(c => c.category).filter(Boolean))];
+      [adminFilterCategory, userFilterCategory].forEach(sel => {
+        const keep = sel.value;
+        sel.innerHTML = '<option value="">All Categories</option>';
+        categories.forEach(cat => sel.innerHTML += `<option ${keep===cat?'selected':''}>${cat}</option>`);
+      });
+    }
+
+    function renderComplaintsTable() {
+      complaintsTableBody.innerHTML = '';
+      let filtered = complaints.filter(c => {
+        return (adminSearch.value==='' || (c.description||'').toLowerCase().includes(adminSearch.value.toLowerCase())) &&
+               (adminFilterCategory.value==='' || c.category===adminFilterCategory.value) &&
+               (adminFilterStatus.value==='' || c.status===adminFilterStatus.value);
+      });
+
+      if (filtered.length === 0) {
+        noComplaintsMsg.classList.remove('hidden');
+        document.getElementById('complaints-table').classList.add('hidden');
+      } else {
+        noComplaintsMsg.classList.add('hidden');
+        document.getElementById('complaints-table').classList.remove('hidden');
+        filtered.forEach((c) => {
+          const i = complaints.indexOf(c);
+          const tr = document.createElement('tr');
+          const mapLink = (c.latitude && c.longitude)
+            ? `<a href="https://www.google.com/maps?q=${c.latitude},${c.longitude}" target="_blank">View Map</a>`
+            : 'N/A';
+          tr.innerHTML = `
+            <td>${c.name}</td><td>${c.contact}</td><td>${c.category}</td>
+            <td>${c.description}</td>
+            <td>${c.image ? `<img src="${c.image}" width="80"/>` : ''}</td>
+            <td>${mapLink}</td><td>${c.date}</td>
+            <td>
+              <select class="status-select" onchange="updateStatus(${i}, this.value)">
+                <option value="Pending" ${c.status==="Pending"?"selected":""}>Pending</option>
+                <option value="In Progress" ${c.status==="In Progress"?"selected":""}>In Progress</option>
+                <option value="Resolved" ${c.status==="Resolved"?"selected":""}>Resolved</option>
+              </select>
+            </td>`;
+          complaintsTableBody.appendChild(tr);
+        });
+      }
+      populateCategoryFilters();
+      renderCharts(); // refresh analytics if visible
+    }
+
+    function renderMyComplaintsTable() {
+      myComplaintsTableBody.innerHTML = '';
+      const mine = complaints.filter(c => c.user === currentUser.username);
+      let filtered = mine.filter(c => {
+        return (userSearch.value==='' || (c.description||'').toLowerCase().includes(userSearch.value.toLowerCase())) &&
+               (userFilterCategory.value==='' || c.category===userFilterCategory.value) &&
+               (userFilterStatus.value==='' || c.status===userFilterStatus.value);
+      });
+
+      if (filtered.length === 0) {
+        noMyComplaintsMsg.classList.remove('hidden');
+        myComplaintsTable.classList.add('hidden');
+      } else {
+        noMyComplaintsMsg.classList.add('hidden');
+        myComplaintsTable.classList.remove('hidden');
+        filtered.forEach(c => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td>${c.category}</td>
+            <td>${c.description}</td>
+            <td>${c.date}</td>
+            <td>${c.status}</td>`;
+          myComplaintsTableBody.appendChild(tr);
+        });
+      }
+      populateCategoryFilters();
+    }
+
+    window.updateStatus = function(index, newStatus) {
+      complaints[index].status = newStatus;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(complaints));
+      renderMyComplaintsTable(); // update user view
+      renderComplaintsTable();   // keep admin view in sync
+    };
+
+    // ---------- Charts ----------
+    function computeCategoryData() {
+      const counts = {};
+      complaints.forEach(c => { if (!counts[c.category]) counts[c.category]=0; counts[c.category]++; });
+      const labels = Object.keys(counts);
+      const data = Object.values(counts);
+      return { labels, data };
+    }
+    function computeStatusData() {
+      const statuses = ['Pending','In Progress','Resolved'];
+      const counts = { 'Pending':0, 'In Progress':0, 'Resolved':0 };
+      complaints.forEach(c => { if (counts[c.status] !== undefined) counts[c.status]++; });
+      return { labels: statuses, data: statuses.map(s => counts[s]) };
+    }
+
+    function renderCharts() {
+      // Only render if Analytics section exists (it does) — but create/update charts idempotently
+      const catCtx = document.getElementById('categoryChart').getContext('2d');
+      const statusCtx = document.getElementById('statusChart').getContext('2d');
+
+      const { labels: catLabels, data: catData } = computeCategoryData();
+      const { labels: stLabels, data: stData } = computeStatusData();
+
+      if (categoryChartRef) { categoryChartRef.destroy(); }
+      if (statusChartRef) { statusChartRef.destroy(); }
+
+      categoryChartRef = new Chart(catCtx, {
+        type: 'bar',
+        data: { labels: catLabels, datasets: [{ label: 'Complaints by Category', data: catData }] },
+        options: {
+          responsive: true,
+          plugins: { legend: { display: false }, tooltip: { enabled: true } },
+          scales: { y: { beginAtZero: true, precision: 0 } }
+        }
+      });
+
+      statusChartRef = new Chart(statusCtx, {
+        type: 'pie',
+        data: { labels: stLabels, datasets: [{ label: 'Complaints by Status', data: stData }] },
+        options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+      });
+    }
+
+    // ---------- Navigation / Views ----------
+    function showLogin() {
+      sectionLogin.classList.add('active');
+      sectionRegisterUser.classList.remove('active');
+      appWrapper.classList.add('hidden');
+      loginMessage.textContent = '';
+      loginForm.reset();
+    }
+    function showRegisterUser() {
+      sectionLogin.classList.remove('active');
+      sectionRegisterUser.classList.add('active');
+      registerMessage.textContent = '';
+      registerForm.reset();
+    }
+    function showApp() {
+      sectionLogin.classList.remove('active');
+      sectionRegisterUser.classList.remove('active');
+      appWrapper.classList.remove('hidden');
+      showRegister();
+      if (currentUser.role === 'admin') {
+        btnAdmin.classList.remove('hidden');
+        btnAnalytics.classList.remove('hidden');
+        btnMyComplaints.classList.add('hidden');
+      } else {
+        btnAdmin.classList.add('hidden');
+        btnAnalytics.classList.add('hidden');
+        btnMyComplaints.classList.remove('hidden');
+      }
+    }
+    function showRegister() {
+      sectionRegister.classList.add('active');
+      sectionAdmin.classList.remove('active');
+      sectionMyComplaints.classList.remove('active');
+      sectionAnalytics.classList.remove('active');
+      sectionFeedback.classList.remove('active');
+
+      complaintForm.reset();
+      imagePreview.innerHTML = '';
+      currentImageDataUrl = null;
+      latitudeInput.value = '';
+      longitudeInput.value = '';
+      mapDiv.classList.add('hidden');
+      locationStatus.textContent = '';
+      formMessage.textContent = '';
+    }
+    function showAdmin() {
+      sectionRegister.classList.remove('active');
+      sectionAdmin.classList.add('active');
+      sectionMyComplaints.classList.remove('active');
+      sectionAnalytics.classList.remove('active');
+      sectionFeedback.classList.remove('active');
+      renderComplaintsTable();
+      renderUsersTable();
+    }
+    function showMyComplaints() {
+      sectionRegister.classList.remove('active');
+      sectionAdmin.classList.remove('active');
+      sectionMyComplaints.classList.add('active');
+      sectionAnalytics.classList.remove('active');
+      sectionFeedback.classList.remove('active');
+      renderMyComplaintsTable();
+    }
+    function showAnalytics() {
+      sectionRegister.classList.remove('active');
+      sectionAdmin.classList.remove('active');
+      sectionMyComplaints.classList.remove('active');
+      sectionAnalytics.classList.add('active');
+      sectionFeedback.classList.remove('active');
+      renderCharts();
+    }
+    function showFeedback() {
+      sectionRegister.classList.remove('active');
+      sectionAdmin.classList.remove('active');
+      sectionMyComplaints.classList.remove('active');
+      sectionAnalytics.classList.remove('active');
+      sectionFeedback.classList.add('active');
+      feedbackForm.reset();
+      feedbackMessage.textContent = '';
+    }
+
+    // ---------- Event Listeners ----------
+    btnRegister.addEventListener('click', showRegister);
+    btnAdmin.addEventListener('click', showAdmin);
+    btnMyComplaints.addEventListener('click', showMyComplaints);
+    btnAnalytics.addEventListener('click', showAnalytics);
+    btnFeedback.addEventListener('click', showFeedback);
+    btnLogout.addEventListener('click', () => { localStorage.removeItem(STORAGE_SESSION_KEY); currentUser=null; showLogin(); });
+    goRegister.addEventListener('click', showRegisterUser);
+    goLogin.addEventListener('click', showLogin);
+
+   // Filters live updates
+    [adminSearch, adminFilterCategory, adminFilterStatus].forEach(el => el.addEventListener('input', renderComplaintsTable));
+    [userSearch, userFilterCategory, userFilterStatus].forEach(el => el.addEventListener('input', renderMyComplaintsTable));
+
+    // Auth
+    loginForm.addEventListener('submit', e => {
+      e.preventDefault();
+      const username = document.getElementById('login-username').value.trim();
+      const password = document.getElementById('login-password').value;
+      const found = users.find(u => u.username === username && u.password === password);
+      if (found) { currentUser=found; localStorage.setItem(STORAGE_SESSION_KEY, JSON.stringify(found)); showApp(); }
+      else { loginMessage.textContent='Invalid credentials!'; }
+    });
+
+    registerForm.addEventListener('submit', e => {
+      e.preventDefault();
+      const username = document.getElementById('reg-username').value.trim();
+      const password = document.getElementById('reg-password').value;
+      const confirm = document.getElementById('reg-confirm').value;
+      if (password !== confirm) {registerMessage.style.color='red'; registerMessage.textContent='Passwords do not match!'; return;}
+      if (users.find(u => u.username === username)) {registerMessage.style.color='red'; registerMessage.textContent='Username already exists!'; return;}
+      users.push({username,password,role:'user'}); saveUsers();
+      registerMessage.style.color='green'; registerMessage.textContent='Registration successful! Please login.';
+    });
+
+    // Complaint submission
+    imageInput.addEventListener('change', e => {
+      const file = e.target.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = evt => {
+          currentImageDataUrl = evt.target.result;
+          imagePreview.innerHTML = `<img src="${currentImageDataUrl}" alt="Preview" />`;
+        };
+        reader.readAsDataURL(file);
+      }
+    });
+
+    btnGetLocation.addEventListener('click', () => {
+      if (!navigator.geolocation) { locationStatus.textContent = 'Geolocation not supported.'; return; }
+      locationStatus.textContent = 'Fetching location...';
+      navigator.geolocation.getCurrentPosition(pos => {
+        const { latitude, longitude } = pos.coords;
+        latitudeInput.value = latitude;
+        longitudeInput.value = longitude;
+        locationStatus.textContent = `Location captured: ${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
+        mapDiv.classList.remove('hidden');
+        mapDiv.innerHTML = `<iframe width="100%" height="300" style="border:0" loading="lazy"
+          src="https://www.google.com/maps?q=${latitude},${longitude}&z=15&output=embed"></iframe>`;
+      }, () => { locationStatus.textContent = 'Unable to fetch location.'; });
+    });
+
+    complaintForm.addEventListener('submit', e => {
+      e.preventDefault();
+      const complaint = {
+        user: currentUser.username,
+        name: document.getElementById('name').value,
+        contact: document.getElementById('contact').value,
+        category: document.getElementById('category').value,
+        description: document.getElementById('description').value,
+        image: currentImageDataUrl,
+        latitude: latitudeInput.value,
+        longitude: longitudeInput.value,
+        date: new Date().toLocaleString(),
+        status: 'Pending'
+      };
+      complaints.push(complaint);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(complaints));
+      formMessage.style.color='green';
+      formMessage.textContent='Complaint submitted successfully!';
+      complaintForm.reset(); imagePreview.innerHTML=''; currentImageDataUrl=null;
+      latitudeInput.value=''; longitudeInput.value=''; mapDiv.classList.add('hidden');
+      // Refresh views that depend on data
+      populateCategoryFilters();
+      renderComplaintsTable();
+      if (currentUser.role !== 'admin') renderMyComplaintsTable();
+    });
+
+    // Feedback
+    const feedbackFormEl = document.getElementById('feedback-form');
+    const feedbackMessage = document.getElementById('feedback-message');
+    feedbackFormEl.addEventListener('submit', e => {
+      e.preventDefault();
+      const fb = { user: currentUser.username, text: document.getElementById('feedback-text').value, date: new Date().toLocaleString() };
+      feedbacks.push(fb);
+      localStorage.setItem(STORAGE_FEEDBACK_KEY, JSON.stringify(feedbacks));
+      feedbackMessage.style.color='green'; feedbackMessage.textContent="Feedback submitted successfully!";
+      feedbackFormEl.reset();
+    });
+
+    // ---------- Init ----------
+    function init() {
+      initUsers();
+      complaints = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+      feedbacks = JSON.parse(localStorage.getItem(STORAGE_FEEDBACK_KEY)) || [];
+      populateCategoryFilters();
+      const sessionUser = JSON.parse(localStorage.getItem(STORAGE_SESSION_KEY));
+      if (sessionUser) { currentUser=sessionUser; showApp(); }
+      else { showLogin(); }
+    }
+    init();
+  </script>
+</body>
+</html>
